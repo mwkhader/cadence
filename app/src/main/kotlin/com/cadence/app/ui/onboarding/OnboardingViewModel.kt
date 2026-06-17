@@ -2,6 +2,7 @@ package com.cadence.app.ui.onboarding
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.cadence.app.platform.PreferencesRepository
 import com.cadence.core.model.CycleEntry
 import com.cadence.core.repository.CycleRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,7 +21,8 @@ data class OnboardingFormState(
 
 @HiltViewModel
 class OnboardingViewModel @Inject constructor(
-    private val repository: CycleRepository
+    private val repository: CycleRepository,
+    private val prefs: PreferencesRepository
 ) : ViewModel() {
 
     private val _formState = MutableStateFlow(OnboardingFormState())
@@ -59,6 +61,7 @@ class OnboardingViewModel @Inject constructor(
                     cycleLength = state.typicalCycleLength
                 )
             )
+            prefs.setOnboardingComplete()
             onComplete()
         }
     }

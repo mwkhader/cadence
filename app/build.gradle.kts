@@ -47,6 +47,7 @@ dependencies {
     implementation(project(":data"))
 
     implementation(libs.core.ktx)
+    implementation(libs.fragment.ktx)
     implementation(libs.lifecycle.runtime.ktx)
     implementation(libs.lifecycle.viewmodel.ktx)
     implementation(libs.activity.compose)
@@ -64,6 +65,12 @@ dependencies {
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
+    implementation(libs.datastore.preferences)
+    implementation(libs.work.runtime.ktx)
+    implementation(libs.hilt.work)
+    kapt(libs.hilt.work.compiler)
+    implementation(libs.biometric)
+    testImplementation(libs.work.testing)
 
     implementation(libs.kotlinx.coroutines.android)
 

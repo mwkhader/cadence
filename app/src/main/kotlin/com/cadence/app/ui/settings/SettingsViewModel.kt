@@ -2,12 +2,11 @@ package com.cadence.app.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.cadence.app.platform.CycleExporter
+import com.cadence.app.platform.PreferencesRepository
 import com.cadence.core.repository.CycleRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -19,22 +18,39 @@ data class SettingsUiState(
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val repository: CycleRepository
+    private val repository: CycleRepository,
+    private val prefs: PreferencesRepository
 ) : ViewModel() {
 
-    // TODO: persist settings via DataStore in Phase 4
-    private val _uiState = MutableStateFlow(SettingsUiState())
-    val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+    val uiState: StateFlow<SettingsUiState> = prefs.preferences
+        .map { p ->
+            SettingsUiState(
+                periodReminderEnabled = p.periodReminderEnabled,
+                fertileReminderEnabled = p.fertileReminderEnabled,
+                appLockEnabled = p.appLockEnabled
+            )
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
-    fun togglePeriodReminder() = _uiState.update { it.copy(periodReminderEnabled = !it.periodReminderEnabled) }
-    fun toggleFertileReminder() = _uiState.update { it.copy(fertileReminderEnabled = !it.fertileReminderEnabled) }
-    fun toggleAppLock() = _uiState.update { it.copy(appLockEnabled = !it.appLockEnabled) }
-
-    fun exportData() {
-        // TODO: implement JSON export in Phase 4
+    fun togglePeriodReminder() = viewModelScope.launch {
+        prefs.setPeriodReminder(!uiState.value.periodReminderEnabled)
     }
 
-    fun deleteAllData() {
-        viewModelScope.launch { repository.deleteAll() }
+    fun toggleFertileReminder() = viewModelScope.launch {
+        prefs.setFertileReminder(!uiState.value.fertileReminderEnabled)
     }
+
+    fun toggleAppLock() = viewModelScope.launch {
+        prefs.setAppLock(!uiState.value.appLockEnabled)
+    }
+
+    private val _exportEvent = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val exportEvent: SharedFlow<String> = _exportEvent.asSharedFlow()
+
+    fun exportData() = viewModelScope.launch {
+        val json = CycleExporter.toJson(repository.getAll())
+        _exportEvent.emit(json)
+    }
+
+    fun deleteAllData() = viewModelScope.launch { repository.deleteAll() }
 }
